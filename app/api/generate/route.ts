@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
-
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-const provider = (process.env.IMAGE_PROVIDER ?? "openai").toLowerCase();
 const localSdUrl = process.env.LOCAL_SD_URL;
 
 const sizeToDims: Record<string, { width: number; height: number }> = {
@@ -17,11 +11,16 @@ const sizeToDims: Record<string, { width: number; height: number }> = {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { prompt, size, count, stylePreset, referenceUrl } = body ?? {};
+    const { prompt, size, count, stylePreset, referenceUrl, provider: providerRaw } =
+      body ?? {};
 
     if (!prompt || typeof prompt !== "string") {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
     }
+
+    const provider = (providerRaw ?? process.env.IMAGE_PROVIDER ?? "openai")
+      .toString()
+      .toLowerCase();
 
     const safeSize = size && sizeToDims[size] ? size : "1024x1024";
     const n = Math.min(Math.max(count ?? 1, 1), 4);
@@ -68,12 +67,19 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (!process.env.OPENAI_API_KEY) {
+    const headerKey = req.headers.get("x-openai-key") ?? undefined;
+    const apiKey = headerKey || process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
       return NextResponse.json(
         { error: "OPENAI_API_KEY is not set" },
         { status: 500 }
       );
     }
+
+    const client = new OpenAI({
+      apiKey,
+    });
 
     const images = await client.images.generate({
       model: "gpt-image-1",

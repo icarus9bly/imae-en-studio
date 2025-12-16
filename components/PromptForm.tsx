@@ -7,6 +7,8 @@ type Props = {
     count: number;
     stylePreset?: string;
     referenceUrl?: string;
+    provider: "openai" | "local-sd";
+    openaiKey?: string;
   }) => Promise<void>;
   loading: boolean;
 };
@@ -28,6 +30,8 @@ export function PromptForm({ onSubmit, loading }: Props) {
   const [count, setCount] = useState(1);
   const [stylePreset, setStylePreset] = useState("none");
   const [referenceUrl, setReferenceUrl] = useState("");
+   const [provider, setProvider] = useState<"openai" | "local-sd">("local-sd");
+   const [openaiKey, setOpenaiKey] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,6 +42,8 @@ export function PromptForm({ onSubmit, loading }: Props) {
       count: Math.max(1, Math.min(4, count)),
       stylePreset: stylePreset === "none" ? undefined : stylePreset,
       referenceUrl: referenceUrl || undefined,
+      provider,
+      openaiKey: provider === "openai" && openaiKey.trim() ? openaiKey.trim() : undefined,
     });
   };
 
@@ -77,6 +83,44 @@ export function PromptForm({ onSubmit, loading }: Props) {
             onChange={(e) => setPrompt(e.target.value)}
           />
         </label>
+
+        <div
+          style={{
+            display: "grid",
+            gap: "0.75rem",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          }}
+        >
+          <label style={{ display: "grid", gap: "0.35rem" }}>
+            <span style={{ color: "#cbd5e1", fontWeight: 600 }}>Provider</span>
+            <select
+              value={provider}
+              onChange={(e) =>
+                setProvider(e.target.value === "openai" ? "openai" : "local-sd")
+              }
+            >
+              <option value="local-sd">Local Stable Diffusion</option>
+              <option value="openai">OpenAI Images (API key)</option>
+            </select>
+          </label>
+
+          {provider === "openai" && (
+            <label style={{ display: "grid", gap: "0.35rem" }}>
+              <span style={{ color: "#cbd5e1", fontWeight: 600 }}>
+                OpenAI API key (kept in your browser)
+              </span>
+              <input
+                type="password"
+                placeholder="sk-..."
+                value={openaiKey}
+                onChange={(e) => setOpenaiKey(e.target.value)}
+              />
+              <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                Key is used only from this browser to call your backend.
+              </span>
+            </label>
+          )}
+        </div>
 
         <div
           style={{

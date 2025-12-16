@@ -22,14 +22,30 @@ export default function Page() {
     count: number;
     stylePreset?: string;
     referenceUrl?: string;
+    provider: "openai" | "local-sd";
+    openaiKey?: string;
   }) => {
     setLoading(true);
     setError(null);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (payload.provider === "openai" && payload.openaiKey) {
+        headers["x-openai-key"] = payload.openaiKey;
+      }
+
       const res = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers,
+        body: JSON.stringify({
+          prompt: payload.prompt,
+          size: payload.size,
+          count: payload.count,
+          stylePreset: payload.stylePreset,
+          referenceUrl: payload.referenceUrl,
+          provider: payload.provider,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
